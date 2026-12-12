@@ -11,7 +11,7 @@ Confidence-tiered email matching · documents read by content, even phone photos
 ![Dependencies: 0](https://img.shields.io/badge/dependencies-0-15803d)
 ![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)
 
-[**▶ Live demo**](https://dsergio909.github.io/supplier-radar/) · [How it works](docs/how-it-works.md) · [Cómo funciona (español)](docs/como-funciona.md)
+[**Live demo**](https://dsergio909.github.io/supplier-radar/) · [How it works](docs/how-it-works.md) · [Cómo funciona (español)](docs/como-funciona.md)
 
 <img src="docs/screenshot.png" alt="Supplier Radar demo: an inbox of supplier replies, a bank-change request blocked until someone confirms it by phone, and the evidence behind each decision" width="100%">
 
@@ -21,7 +21,7 @@ Confidence-tiered email matching · documents read by content, even phone photos
 
 Keeping supplier documents and contracts up to date meant sending requests one by one, digging replies out of Gmail and trusting a spreadsheet "status" column that, in practice, nobody kept current.
 
-I saw this problem first-hand during my procurement internship. Supplier Radar is an independent project that solves it on Google Workspace, with no budget and no paid tools. Everything here is original, tested and runs on fictional data.
+I saw this problem first-hand while working in procurement. Supplier Radar is an independent project that solves it on Google Workspace, with no budget and no paid tools. All the data is fictional and the code is tested.
 
 The full walkthrough, from the matching rules to installing it in a Google Sheet, is in **[How it works](docs/how-it-works.md)** ([español](docs/como-funciona.md)).
 
@@ -33,7 +33,7 @@ The full walkthrough, from the matching rules to installing it in a Google Sheet
 4. **Asks a human about the rest.** Ambiguous emails land in a review sheet with the evidence and candidate suppliers. A person types the right supplier id and the script applies it, logging who decided.
 5. **Blocks payment fraud.** A request to change bank details, an unverified sender or a domain that imitates a supplier's cannot be applied until someone confirms it by phone, on the number already on file.
 6. **Chases what is missing.** Suppliers still missing documents after a week get a reminder, at most once a week.
-7. **Shows the real picture.** A dashboard of expired, overdue, expiring and up-to-date suppliers, with the missing documents, computed from dates only.
+7. **Shows the real picture.** A dashboard of suppliers with an ended contract, overdue documents, a contract ending soon or everything up to date, with the missing documents, computed from dates only.
 
 ## How the matching works
 
@@ -44,7 +44,7 @@ The full walkthrough, from the matching rules to installing it in a Google Sheet
 | `medium` | The supplier's corporate domain (gmail.com, hotmail.com and similar never count) | Confirmed if only one supplier matches |
 | `low` | A similar company name, or a contract number sent from an unknown address | **Always** human review |
 
-If two suppliers match at the same top tier, for example two companies of one group sharing a domain, the email goes to review. The system never guesses.
+If two suppliers match at the same top tier, for example two companies of one group sharing a domain, the email goes to review.
 
 Some emails never confirm on their own, whatever the tier:
 
@@ -67,7 +67,7 @@ Suppliers send scans and phone photos, and file names say little (`IMG_20260928_
 
 A PDF bundling several documents is read in parts, each with its own date. The text read is never stored: only the type, date, status and whether the NIT matched.
 
-**Stress-tested** on 201 photos of 37 fictional documents laid out like the real ones (RUT form, Chamber certificate, bank letters with security backgrounds, PILA and policy tables, and decoys: invoices, quotes, purchase orders, cover letters) in 15 hard conditions (dim light, glare, low-quality WhatsApp, photo of a screen, fax, crumpled, stamped, crooked, sideways…), 91 of them never used for tuning:
+**Stress-tested** on 201 photos of 37 fictional documents laid out like the real ones (RUT form, Chamber certificate, bank letters with security backgrounds, PILA and policy tables, and decoys: invoices, quotes, purchase orders, cover letters) in 15 hard conditions (dim light, glare, low-quality WhatsApp, photo of a screen, fax, crumpled, stamped, crooked, sideways…); 91 of the photos were never used for tuning:
 
 | | Before | Now |
 |---|---|---|
@@ -75,7 +75,7 @@ A PDF bundling several documents is read in parts, each with its own date. The t
 | Clean documents | 26 / 37 | **37 / 37** |
 | Applied on their own with a mistake | 1 | **0** |
 
-Everything not read with certainty goes to a person: of 114 valid documents, 79 were recorded automatically. Dim light and low-quality WhatsApp photos are the hardest.
+Everything not read with certainty goes to a person: of the 114 photos showing a valid document, 79 were recorded automatically and the other 35 went to review. Dim light and low-quality WhatsApp photos are the hardest.
 
 ## Design decisions
 
@@ -89,9 +89,9 @@ Everything not read with certainty goes to a person: of 114 valid documents, 79 
 
 | Risk | Mitigation |
 |---|---|
-| Spoofed sender (fake supplier, e.g. bank-account change fraud) | Automatic confirmation requires Gmail's SPF or DMARC `pass`; otherwise the email goes to human review marked "possible spoofing". |
+| Spoofed sender (fake supplier, e.g. bank-account change fraud) | Automatic confirmation requires Gmail's SPF or DMARC `pass`; otherwise the email goes to human review marked "possible spoofing" and is not applied until someone confirms it by phone. |
 | Bank-detail change from a hacked but real supplier mailbox | Never confirmed automatically. In the review sheet the row is marked "Requiere llamada" and is not applied until someone fills in who confirmed it by phone. |
-| Look-alike domains | A sender domain one or two letters away from a supplier's goes to review with its own alert. |
+| Look-alike domains | A sender domain one or two letters away from a supplier's goes to review with its own alert and needs a phone check before it is applied. |
 | Not knowing who approved what | Every human decision is written to the log with the user's email, the date and the phone check. |
 | Formula injection: an email subject like `=IMPORTXML(...)` running in the sheet | Every email-controlled value is written as plain text. |
 | Duplicate or racing executions (hourly trigger + manual run) | A script lock allows one execution at a time, and each message id is processed only once. |
@@ -175,7 +175,7 @@ Built by **Sergio García**, an International Business graduate (diploma pending
 
 ---
 
-## 🇪🇸 Resumen en español
+## Resumen en español
 
 **Supplier Radar** automatiza el seguimiento de proveedores y contratos sobre Google Workspace (Sheets, Gmail y Drive), sin herramientas de pago.
 
@@ -188,7 +188,7 @@ Built by **Sergio García**, an International Business graduate (diploma pending
 - **Envía recordatorios** a quien lleva más de una semana sin mandar los documentos, máximo uno por semana.
 - **El tablero se calcula solo con fechas**: vencidos, en riesgo, por vencer y al día. No depende de columnas de estado que nadie actualiza.
 
-Todos los datos son ficticios (dominios `.example`). Es un proyecto independiente, con pruebas automáticas, que nace de un problema que vi en mis prácticas de compras. [Ver la demo en vivo](https://dsergio909.github.io/supplier-radar/) · [Cómo funciona, paso a paso](docs/como-funciona.md).
+Todos los datos son ficticios (dominios `.example`). Es un proyecto independiente, con pruebas automáticas, que nace de un problema que vi trabajando en compras. [Ver la demo en vivo](https://dsergio909.github.io/supplier-radar/) · [Cómo funciona, paso a paso](docs/como-funciona.md).
 
 ## License
 
