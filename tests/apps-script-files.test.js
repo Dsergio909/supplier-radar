@@ -14,3 +14,15 @@ for (const name of ['classifier.js', 'compliance.js', 'documents.js', 'messages.
     assert.equal(copy, source, 'run `npm run build:gas` and commit the result');
   });
 }
+
+test('the supplier template has every column the guide describes', () => {
+  const lines = fs.readFileSync(path.join(root, 'apps-script', 'Proveedores-plantilla.csv'), 'utf8').trim().split('\n');
+  const headers = lines[0].split(',');
+  for (const guide of ['como-funciona.md', 'how-it-works.md']) {
+    const text = fs.readFileSync(path.join(root, 'docs', guide), 'utf8');
+    const table = text.slice(text.indexOf('| `id` |'), text.indexOf('`remindedAt`') + 12);
+    const columns = table.split('\n').flatMap((row) => row.split('|')[1].match(/\w+/g));
+    assert.deepEqual([...columns].sort(), [...headers].sort(), guide);
+  }
+  for (const line of lines.slice(1)) assert.equal(line.split(',').length, headers.length, line);
+});
