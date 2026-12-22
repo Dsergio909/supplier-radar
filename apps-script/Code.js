@@ -12,6 +12,8 @@
  *                 docsRequestedAt | docsReceivedAt | manualStatus
  *                 Optional, recommended: rutAt | chamberAt | bankLetterAt | policyAt
  *                 (issue date of each document, read from the document itself),
+ *                 rutReceivedAt | chamberReceivedAt | bankLetterReceivedAt (the day
+ *                 each one arrived: its age is measured on that day),
  *                 policyUntil, taxId (the supplier's NIT, to check it matches the
  *                 documents) and remindedAt (needed for reminders).
  *   Documentos  — every attachment read: what it is, its date and whether it is
@@ -36,7 +38,7 @@ var CONFIG = {
   // Read scans, photos and PDFs with Google Drive's OCR to tell what each document is
   // and when it was issued. false = go by the file name only (as before).
   READ_DOCUMENTS: true,
-  // How old each document may be, in days from its issue date. Every company has its own
+  // How old each document may be when it arrives, in days from its issue date. Every company has its own
   // rules (a Chamber of Commerce certificate "no older than 30 days"): change them here.
   MAX_AGE_DAYS: { rut: 30, chamber: 30, 'bank-letter': 30, 'social-security': 45, financials: 485 },
   REQUEST_SUBJECT: 'Solicitud de documentos — contrato {contractId}',
@@ -261,6 +263,7 @@ function refreshDashboard() {
     ['Vencidos', summary.counts.expired],
     ['En riesgo', summary.counts['at-risk']],
     ['Por vencer (30 días)', summary.counts.expiring],
+    ['Esperando documentos', summary.counts.pending],
     ['Al día', summary.counts.active],
     [''],
     ['Proveedor', 'Estado', 'Días restantes', 'Motivo', 'Estado manual desactualizado', 'Documentos faltantes']
@@ -367,7 +370,7 @@ function recordDocuments_(table, supplierId, message, types) {
   var sheet = sheet_(CONFIG.DOCUMENTS_SHEET, DOC_HEADERS);
   var applied = [];
   attachments.forEach(function (attachment) {
-    var result = readDocument_(attachment, row.supplier);
+    var result = readDocument_(attachment, row.supplier, message.getDate());
     var docs = result.documents.length ? result.documents : [null];
     var clear = Documents.clearDocuments(result);
     docs.forEach(function (d) {
@@ -379,12 +382,15 @@ function recordDocuments_(table, supplierId, message, types) {
   applyDocuments_(table, row, applied, message.getDate());
 }
 
-/** What one attachment is, from its content (or, if it cannot be read, its name). */
-function readDocument_(attachment, supplier) {
+/**
+ * What one attachment is, from its content (or, if it cannot be read, its name).
+ * Its age is measured on the day the email arrived, even if a person assigns it weeks later.
+ */
+function readDocument_(attachment, supplier, arrived) {
   var text = '';
   try { text = ocrText_(attachment); } catch (e) { console.warn('Supplier Radar: no se pudo leer ' + attachment.getName() + ': ' + e); }
   return Documents.read(text, {
-    today: formatDate_(now_()).slice(0, 10),
+    today: formatDate_(arrived).slice(0, 10),
     rules: docRules_(),
     supplierTaxId: supplier.taxId,
     fileName: attachment.getName(),
@@ -429,18 +435,15 @@ function ocrText_(attachment) {
 
 /**
  * Write each document's date (its issue date when known, otherwise the day it arrived),
- * the policy's end date, and docsReceivedAt. Dates only move forward.
+ * the day it arrived, the policy's end date, and docsReceivedAt. Dates only move forward.
  */
 function applyDocuments_(table, row, docs, arrived) {
   if (!docs.length) return;
   docs.forEach(function (d) {
-    var updates = Compliance.documentUpdates(row.supplier, [d.type], toDate_(d.issuedAt) || arrived);
-    delete updates.docsReceivedAt;
+    var updates = Compliance.documentUpdates(row.supplier, [d.type], toDate_(d.issuedAt) || arrived, arrived);
     Object.keys(updates).forEach(function (field) { table.write(row, field, updates[field]); });
     if (d.validUntil && table.has('policyUntil')) table.write(row, 'policyUntil', toDate_(d.validUntil));
   });
-  var received = Compliance.documentUpdates(row.supplier, ['received'], arrived);
-  if (received.docsReceivedAt) table.write(row, 'docsReceivedAt', received.docsReceivedAt);
 }
 
 /** One row in the Documentos tab per document found (or per file nothing was found in). */
@@ -501,7 +504,7 @@ function docRules_() {
   return rules;
 }
 
-/** Documents count while they are recent enough (from their issue date), as configured above. */
+/** Documents count if they were recent enough (from their issue date) when they arrived, as configured above. */
 function complianceOptions_() {
   return CONFIG.READ_DOCUMENTS ? { today: now_(), maxAgeDays: CONFIG.MAX_AGE_DAYS } : {};
 }

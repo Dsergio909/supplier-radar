@@ -30,7 +30,7 @@
       rutAt: null, chamberAt: null, bankLetterAt: null, policyAt: null, remindedAt: null },
     { id: 'S08', taxId: '900000050', name: 'Mobiliario Bogotá', domain: 'mobibog.example', emails: ['ventas@mobibog.example'],
       contractId: 'CT-2026-050', contractEnd: '2027-04-30', docsRequestedAt: '2026-08-01', docsReceivedAt: '2026-08-05', manualStatus: 'active',
-      rutAt: '2026-08-05', chamberAt: '2026-08-05', bankLetterAt: '2026-08-05', policyAt: '2026-08-05', remindedAt: null },
+      rutAt: '2026-08-01', chamberAt: '2026-08-03', bankLetterAt: '2026-08-04', policyAt: '2026-08-05', remindedAt: null },
     { id: 'S09', taxId: '900000052', name: 'Transportes Sabana', domain: 'transabana.example', emails: ['despachos@transabana.example'],
       contractId: 'CT-2026-052', contractEnd: '2026-10-20', docsRequestedAt: null, docsReceivedAt: null, manualStatus: 'expiring',
       rutAt: null, chamberAt: null, bankLetterAt: null, policyAt: null, remindedAt: null }

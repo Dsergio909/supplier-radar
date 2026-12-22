@@ -4,7 +4,7 @@ const { loadAdapter, createMessage, createThread } = require('./helpers/gas-fake
 const { suppliers, inbox, documents } = require('../src/data/sample');
 
 const HEADERS = ['id', 'taxId', 'name', 'domain', 'emails', 'contractId', 'contractEnd',
-  'docsRequestedAt', 'docsReceivedAt', 'manualStatus', 'rutAt', 'chamberAt', 'bankLetterAt', 'policyAt', 'remindedAt'];
+  'docsRequestedAt', 'docsReceivedAt', 'manualStatus', 'rutAt', 'rutReceivedAt', 'chamberAt', 'bankLetterAt', 'policyAt', 'remindedAt'];
 const DATE_FIELDS = ['contractEnd', 'docsRequestedAt', 'docsReceivedAt', 'rutAt', 'chamberAt', 'bankLetterAt', 'policyAt', 'remindedAt'];
 const NOW = new Date('2026-09-29T17:00:00Z');
 const ME = 'compras@miempresa.example';
@@ -73,6 +73,7 @@ test('scanInbox logs each message once, files confirmed documents and queues the
   // Each document's date is its issue date, read from the document itself.
   const day = (v) => (isDate(v) ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}` : v);
   assert.deepEqual(['rutAt', 'chamberAt', 'bankLetterAt'].map((f) => day(env.cell('S01', f))), ['2026-09-24', '2026-09-25', '2026-09-26']);
+  assert.equal(day(env.cell('S01', 'rutReceivedAt')), '2026-09-28', 'and the day it arrived is kept, to measure its age');
   // A bank letter from July is read, but it is too old to count: it waits in Documentos.
   assert.equal(env.cell('S02', 'bankLetterAt'), '', 'a document older than allowed is not recorded');
   // "Camara_Comercio_sep2026.pdf" was issued in July: the name says nothing, the content does.
@@ -80,7 +81,7 @@ test('scanInbox logs each message once, files confirmed documents and queues the
   assert.equal(day(env.cell('S04', 'rutAt')), '2026-09-22');
   const docsSheet = env.book['Documentos'].data;
   const docRow = (file) => docsSheet.find((r) => r[2] === file);
-  assert.match(docRow('Camara_Comercio_sep2026.pdf')[9], /^vencido: expedido hace 61 días \(máximo 30\)/);
+  assert.match(docRow('Camara_Comercio_sep2026.pdf')[9], /^vencido: expedido hace 60 días \(máximo 30\)/);
   assert.match(docRow('certificado_bancario.pdf')[9], /vencido/);
   assert.equal(docRow('propuesta.pdf')[9], 'no es un documento de inscripción');
   assert.match(docRow('RUT.pdf')[14], /^aplicado automáticamente/);
@@ -141,8 +142,8 @@ test('sendReminders emails overdue suppliers once a week and needs the remindedA
   env.gas.sendReminders();
   env.gas.sendReminders();
   assert.deepEqual(env.sent.map((m) => m.to).sort(),
-    ['compras@papeleriaandina.example', 'impresionesruiz.demo@gmail.com', 'limpieza@novagrupo.example', 'ventas@mobibog.example'],
-    'Mobiliario Bogotá sent its documents on 5 August: 55 days later they are too old');
+    ['compras@papeleriaandina.example', 'impresionesruiz.demo@gmail.com', 'limpieza@novagrupo.example'],
+    'Mobiliario Bogotá sent recent documents on 5 August: it is not chased 55 days later');
   assert.match(env.sent[0].body, /RUT, Cámara de comercio, Certificación bancaria/);
   assert.equal(env.cell('S07', 'remindedAt'), NOW);
   assert.equal(env.cell('S06', 'remindedAt').toISOString().slice(0, 10), '2026-09-26', 'reminded 3 days ago: not again');
@@ -195,10 +196,10 @@ test('refreshDashboard computes KPIs from dates and flags stale manual statuses'
   env.gas.refreshDashboard();
 
   const rows = env.book['Dashboard'].data;
-  const kpi = Object.fromEntries(rows.slice(1, 5));
-  assert.deepEqual(kpi, { 'Vencidos': 1, 'En riesgo': 5, 'Por vencer (30 días)': 2, 'Al día': 1 },
-    'Mobiliario Bogotá: documents from 5 August are too old on 29 September');
-  const first = rows[7];
+  const kpi = Object.fromEntries(rows.slice(1, 6));
+  assert.deepEqual(kpi, { 'Vencidos': 1, 'En riesgo': 4, 'Por vencer (30 días)': 2, 'Esperando documentos': 1, 'Al día': 1 },
+    'Mobiliario Bogotá stays up to date: its documents were recent when they arrived in August');
+  const first = rows[8];
   assert.deepEqual(first, ['TecnoSoluciones Integrales', 'expired', -19, 'contrato vencido hace 19 días', 'sí',
     'RUT, Cámara de comercio, Certificación bancaria']);
 });
@@ -256,4 +257,17 @@ test('with READ_DOCUMENTS off it goes by file names, as before', () => {
   assert.ok(isDate(env.cell('S02', 'bankLetterAt')), 'by name, the July letter counts again (the old behaviour)');
   assert.equal(env.ocrCalls.length, 0);
   assert.equal(env.book['Documentos'], undefined);
+});
+
+test('an email assigned weeks later: its documents are read as of the day they arrived', () => {
+  const env = setup();
+  env.gas.scanInbox();
+  const review = env.book['Revisión'];
+  const row = review.data.findIndex((r) => r[7] === 'm-E5') + 1; // a RUT issued on 27 September, received on the 28th
+  review.getRange(row, review.data[0].length - 1).setValue('S05');
+  env.gas.now_ = () => new Date('2026-11-10T17:00:00Z');
+  env.gas.applyReviewDecisions();
+  const doc = env.book['Documentos'].data.find((r) => r[2] === 'IMG_20260928_093012.jpg');
+  assert.equal(doc[9], 'vigente: expedido hace 1 día (máximo 30)');
+  assert.match(doc[14], /^aplicado automáticamente/);
 });

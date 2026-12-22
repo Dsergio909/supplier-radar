@@ -24,9 +24,11 @@
       'lookalike-domain': 'dominio parecido al de un proveedor (posible suplantación)',
       'imitated-domain': '@{domain} imita a @{real}',
       'auto-reply': 'respuesta automática',
-      'contract-ended': 'contrato vencido hace {days} días',
-      'no-reply': 'sin documentos tras {days} días',
-      'missing-docs': 'faltan {count} documentos tras {days} días',
+      'contract-ended': 'contrato vencido hace {days} {days:día|días}',
+      'no-reply': 'sin documentos tras {days} {days:día|días}',
+      'missing-docs': '{count:falta|faltan} {count} {count:documento|documentos} tras {days} {days:día|días}',
+      'waiting-docs': 'esperando {count} {count:documento|documentos}: {days:va|van} {days} de {max} días de plazo',
+      'not-requested': 'documentos sin pedir',
       'doc-rut': 'RUT',
       'doc-chamber': 'Cámara de comercio',
       'doc-bank-letter': 'Certificación bancaria',
@@ -37,8 +39,8 @@
       'doc-invoice': 'Factura',
       'doc-quote': 'Cotización',
       'docst-ok': 'vigente',
-      'docst-ok-age': 'vigente: expedido hace {days} días (máximo {max})',
-      'docst-too-old': 'vencido: expedido hace {days} días (máximo {max}). Pide uno nuevo',
+      'docst-ok-age': 'vigente: expedido hace {days} {days:día|días} (máximo {max})',
+      'docst-too-old': 'vencido: expedido hace {days} {days:día|días} (máximo {max}). Pide uno nuevo',
       'docst-policy-ok': 'vigente hasta {date}',
       'docst-expired': 'vencido el {date}. Pide uno nuevo',
       'docst-no-date': 'no encontré la fecha de expedición: revísala en el documento',
@@ -49,7 +51,7 @@
       'docst-disagree': ' (el texto se leyó distinto en la fecha: confírmala en el documento)',
       'docev-content': 'dice «{phrases}»',
       'docev-file-name': 'solo por el nombre del archivo: no se pudo leer el contenido',
-      'days-left': 'quedan {days} días de contrato',
+      'days-left': '{days:queda|quedan} {days} {days:día|días} de contrato',
       'up-to-date': 'al día'
     },
     en: {
@@ -66,9 +68,11 @@
       'lookalike-domain': 'domain imitates a supplier (possible spoofing)',
       'imitated-domain': '@{domain} imitates @{real}',
       'auto-reply': 'automatic reply',
-      'contract-ended': 'contract ended {days} days ago',
-      'no-reply': 'no documents after {days} days',
-      'missing-docs': '{count} documents missing after {days} days',
+      'contract-ended': 'contract ended {days} {days:day|days} ago',
+      'no-reply': 'no documents after {days} {days:day|days}',
+      'missing-docs': '{count} {count:document|documents} missing after {days} {days:day|days}',
+      'waiting-docs': 'waiting for {count} {count:document|documents}: day {days} of {max}',
+      'not-requested': 'documents not requested yet',
       'doc-rut': 'Tax ID (RUT)',
       'doc-chamber': 'Chamber of commerce certificate',
       'doc-bank-letter': 'Bank letter',
@@ -79,8 +83,8 @@
       'doc-invoice': 'Invoice',
       'doc-quote': 'Quote',
       'docst-ok': 'valid',
-      'docst-ok-age': 'valid: issued {days} days ago (maximum {max})',
-      'docst-too-old': 'too old: issued {days} days ago (maximum {max}). Ask for a new one',
+      'docst-ok-age': 'valid: issued {days} {days:day|days} ago (maximum {max})',
+      'docst-too-old': 'too old: issued {days} {days:day|days} ago (maximum {max}). Ask for a new one',
       'docst-policy-ok': 'valid until {date}',
       'docst-expired': 'expired on {date}. Ask for a new one',
       'docst-no-date': 'issue date not found: check it on the document',
@@ -91,7 +95,7 @@
       'docst-disagree': ' (the date read differently each time: check it on the document)',
       'docev-content': 'it says “{phrases}”',
       'docev-file-name': 'by file name only: the content could not be read',
-      'days-left': '{days} days left on contract',
+      'days-left': '{days} {days:day|days} left on contract',
       'up-to-date': 'up to date'
     }
   };
@@ -106,11 +110,16 @@
     return !!(TEMPLATES[lang] && TEMPLATES[lang][code]);
   }
 
-  /** One { code, ...params } item as a sentence fragment. */
+  /**
+   * One { code, ...params } item as a sentence fragment.
+   * {days} is the value; {days:día|días} is the word that goes with it (one | any other number).
+   */
   function format(item, lang) {
     var template = (TEMPLATES[lang] || TEMPLATES.en)[item.code] || item.code;
     var tiers = TIER_NAMES[lang] || TIER_NAMES.en;
-    return template.replace(/\{(\w+)\}/g, function (_, key) {
+    return template.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, function (_, key, one, many) {
+      return Number(item[key]) === 1 ? one : many;
+    }).replace(/\{(\w+)\}/g, function (_, key) {
       if (item[key] === undefined) return '';
       if (key === 'tier' && tiers[item[key]]) return tiers[item[key]];
       return String(item[key]);

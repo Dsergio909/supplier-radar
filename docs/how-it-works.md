@@ -11,8 +11,8 @@ Asking each supplier for documents, finding their replies in Gmail and noting in
 ## What it does, in three steps
 
 1. **Requests documents.** It emails every supplier who hasn't been asked yet (tax ID, chamber of commerce certificate and bank certificate) and records the date.
-2. **Reads the replies and the documents.** It scans the inbox, decides which supplier sent each email and how sure it is, and files attachments in Drive. Then it **reads each document's content**, even a photo or a scan: what it is (tax ID, chamber of commerce certificate, bank letter, insurance policy…), when it was issued and whether it is still valid under your rules (for example, a chamber of commerce certificate no older than 30 days). A price list is filed but does not count as a document.
-3. **Computes the status and chases what is missing.** From contract and document dates it marks each supplier as *expired*, *documents overdue*, *expiring* or *up to date*, builds a dashboard with what each one is missing and reminds anyone more than a week late (at most once a week).
+2. **Reads the replies and the documents.** It scans the inbox, decides which supplier sent each email and how sure it is, and files attachments in Drive. Then it **reads each document's content**, even a photo or a scan: what it is (tax ID, chamber of commerce certificate, bank letter, insurance policy…), when it was issued and whether it is still valid under your rules (for example, a chamber of commerce certificate no older than 30 days when it arrives). A price list is filed but does not count as a document.
+3. **Computes the status and chases what is missing.** From contract and document dates it marks each supplier as *expired*, *documents overdue*, *expiring*, *waiting for documents* or *up to date*, builds a dashboard with what each one is missing and reminds anyone more than a week late (at most once a week).
 
 Anything the system can't decide safely, it doesn't guess: it goes to a **human review** sheet where a person assigns or discards it.
 
@@ -51,7 +51,8 @@ Status comes from dates only, checked in this order, most urgent first:
 | **Expired** | The contract end date has passed |
 | **Documents overdue** | Documents were requested and more than 7 days went by without all of them (if some arrived, it says how many are missing) |
 | **Expiring** | The contract has 30 days or less left |
-| **Up to date** | None of the above |
+| **Waiting for documents** | A document is missing, but the 7 days are not over yet (or nobody has asked for it) |
+| **Up to date** | None of the above: every document is in |
 
 If the status someone typed by hand in the sheet doesn't match the computed one, the supplier record says so, so you can see at a glance which information in the sheet is no longer true.
 
@@ -62,11 +63,11 @@ Suppliers send scans and phone photos named `IMG_20260928_093012.jpg`, `doc1.pdf
 1. **Gets the text.** In the real version, Google Drive reads the photo, scan or PDF with optical character recognition (OCR) inside your own Google account: the file becomes a temporary document, the text is taken and the temporary file is deleted right away. In the demo your browser does it (Tesseract.js and PDF.js) and the file never leaves your computer. Before reading a photo, it prepares it as a scanner app would: it finds the sheet on the desk and flattens it, evens out the lighting (shade, dim rooms, banks' security backgrounds), removes form and table lines (the RUT's boxes), straightens it and brings the print to the size OCR reads best. Then it reads it three ways and puts together what it finds: if the readings disagree on the date, the one most of them found wins, and a tie goes to a person.
 2. **Recognises the document by what it says**, using phrases specific to each one: *Formulario del Registro Único Tributario*, *Certificado de existencia y representación legal*, *cuenta de ahorros*, *Planilla integrada de liquidación de aportes*… It tolerates typical OCR mistakes ("C4MARA DE COMERC1O", "se-expide", "Fechadepago") and photos taken sideways or upside down. A letter that only mentions the documents ("attached are the RUT…") is not mistaken for them, even when OCR garbles it.
 3. **Finds the date that counts**: the issue or generation date (not the registration, renewal or account-opening date), however it is written: `25/09/2026`, `25 de septiembre de 2026`, `septiembre 25 de 2026` or "a los veinticinco (25) días del mes de septiembre de 2026". If it is not labelled, it takes the most recent date and says so. For a policy it checks the end date; for financial statements, the cut-off date.
-4. **Checks validity** against your company's rules (set in `CONFIG.MAX_AGE_DAYS`):
+4. **Checks validity** against your company's rules (set in `CONFIG.MAX_AGE_DAYS`). Age is measured on the day the document arrived, not today: a supplier that sent a recent certificate does not fall behind a month later. If you ask for the documents again (clear their `docsRequestedAt` and the system sends a new request), what was already on file is measured on the day of that new request:
 
    | Document | Default maximum |
    |---|---|
-   | Tax ID (RUT), chamber of commerce, bank letter | 30 days since issue |
+   | Tax ID (RUT), chamber of commerce, bank letter | 30 days since issue when it arrives |
    | Social security (PILA) | 45 days |
    | Financial statements | 485 days since the cut-off (last year's are valid until the next ones come out) |
    | Insurance policy | Until its end date |
@@ -94,7 +95,7 @@ The [demo](https://dsergio909.github.io/supplier-radar/) runs the same logic as 
 
 1. **Inbox:** *To review* holds the doubtful emails. Open one, read the full email and the evidence, and choose which supplier sent it (or discard it, or mark it as fraud). Try the *bank account change*: it cannot be applied without a phone check.
    Under each email you can see what was read in each attachment: for example, *Café Origen*'s chamber certificate is named "sep2026" but was issued in July, so it **does not count**; the `IMG_….jpg` photo from *Impresiones Ruiz* is a tax ID.
-2. **Suppliers:** the table shows each supplier's valid documents (T, C and B: tax ID, chamber of commerce, bank letter). Click one to open its record with each document's issue date and how many days it has left, its emails and the reminder button. Drag **Simulated date** to move time forward and watch documents expire.
+2. **Suppliers:** the table shows each supplier's valid documents (T, C and B: tax ID, chamber of commerce, bank letter). Click one to open its record with each document's issue date and how old it was on arrival, its emails and the reminder button. Drag **Simulated date** to move time forward and watch who falls behind and which contracts end.
 3. **Read a document:** the button in the top bar opens a reader. Upload a photo, a scan or a PDF (or use one of the three fictional samples) and it tells you what document it is, how old it is and whether it is valid. It is read in your browser: the file is not sent anywhere. The first time it downloads the reader (about 9 MB).
 4. **Decision log:** every decision, by the system or by you, with date, time and who made it.
 
@@ -115,9 +116,10 @@ Nothing to install on your computer.
    | `contractId` | Contract number, for example `CT-2026-014` |
    | `contractEnd` | Contract end date |
    | `docsRequestedAt` / `docsReceivedAt` | Empty: the system fills them in |
-   | `manualStatus` | Optional: `expired`, `at-risk`, `expiring` or `active` |
+   | `manualStatus` | Optional: `expired`, `at-risk`, `expiring`, `pending` or `active` |
    | `taxId` | Recommended: the supplier's tax ID (NIT), to check that documents are theirs |
    | `rutAt`, `chamberAt`, `bankLetterAt`, `policyAt` | Recommended: each document's issue date. The system reads it from the document and fills it in |
+   | `rutReceivedAt`, `chamberReceivedAt`, `bankLetterReceivedAt` | Recommended: the day each document arrived. The system fills them in. Without them, age is measured on the day of the last delivery (`docsReceivedAt`) |
    | `policyUntil` | Optional: the policy's end date (the system reads it) |
    | `remindedAt` | Recommended: date of the last reminder. Without this column no reminders are sent |
 

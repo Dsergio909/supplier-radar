@@ -23,7 +23,7 @@
       evBank: 'Pide pagar en otra cuenta', evDocs: 'Adjuntos reconocidos: {list}', evNoDocs: 'Ningún adjunto parece un documento pedido',
       question: '¿De qué proveedor es este correo?', optDiscard: 'Ninguno: descartar', optDiscardSub: 'Queda en el registro, sin asignar.',
       optFraud: 'Es fraude: no aceptar', optFraudSub: 'Queda en el registro como fraude. Avise al proveedor por su número registrado.',
-      optSupplierSub: '{contract} · registrado: {email}', optMissing: 'le faltan {n} documentos', optComplete: 'documentos al día',
+      optSupplierSub: '{contract} · registrado: {email}', optMissing: 'le {n:falta|faltan} {n} {n:documento|documentos}', optComplete: 'documentos al día',
       callCheck: 'Llamé al número registrado en la ficha del proveedor y confirmó que este correo es suyo.',
       apply: 'Aplicar decisión', needChoice: 'Elige una opción.', needCall: 'Falta confirmar por teléfono.',
       fSupplier: 'Proveedor', fConfidence: 'Confianza', fWhy: 'Por qué', fDocs: 'Documentos', fWho: 'Decidió', fCall: 'Verificado por llamada',
@@ -35,12 +35,12 @@
       flagNoSignal: 'Sin señal de ningún proveedor', flagAutoReply: 'Respuesta automática', flagDiscarded: 'Descartado por ti', flagFraud: 'Marcado como fraude',
       supSub: 'El estado se calcula con las fechas del contrato y de los documentos, no con lo que diga la hoja.',
       simDate: 'Fecha simulada:', filterStatus: 'Filtrar por estado',
-      chipAll: 'Todos', st: { expired: 'Contrato vencido', 'at-risk': 'Documentos atrasados', expiring: 'Vence pronto', active: 'Al día' },
+      chipAll: 'Todos', st: { expired: 'Contrato vencido', 'at-risk': 'Documentos atrasados', expiring: 'Vence pronto', pending: 'Esperando documentos', active: 'Al día' },
       colSupplier: 'Proveedor', colStatus: 'Estado', colEnds: 'Vence en', colDocs: 'Documentos', colActivity: 'Último movimiento',
-      endsIn: '{n} días', endedAgo: 'venció hace {n} días', noEnd: 'sin fecha',
-      actRequested: 'Pedidos hace {n} días', actReminded: 'recordatorio el {date}', actReceived: 'Recibidos el {date}', actNever: 'Sin pedir',
+      endsIn: '{n} {n:día|días}', endedAgo: 'venció hace {n} {n:día|días}', noEnd: 'sin fecha',
+      actRequested: 'Pedidos hace {n} {n:día|días}', actReminded: 'recordatorio el {date}', actReceived: 'Recibidos el {date}', actNever: 'Sin pedir',
       docShort: { rut: 'R', chamber: 'C', 'bank-letter': 'B', policy: 'P' },
-      legend: 'R: RUT · C: Cámara de comercio · B: Certificación bancaria. Verde: vigente · rojo: falta o vencido · gris: sin pedir.',
+      legend: 'R: RUT · C: Cámara de comercio · B: Certificación bancaria. Verde: válido · rojo: falta o vencido · gris: sin pedir.',
       docsOf: '{ok} de {total} documentos',
       noSuppliers: 'Ningún proveedor coincide con el filtro.',
       fContract: 'Contrato', fEnds: 'Vence', fEmail: 'Correo registrado', fDomain: 'Dominio', sharedDomain: '{domain} (compartido con {n} proveedores)',
@@ -50,7 +50,7 @@
       docOkMeta: 'el {date}', docOldMeta: 'recibido el {date}, antes del pedido del {req}', docMissingMeta: 'pedido el {req}',
       noMails: 'Sin correos asignados.', remindedOn: 'Último: {date}', noReminder: 'Ninguno enviado.',
       remind: 'Enviar recordatorio', remindSent: 'Recordatorio enviado (simulado).',
-      remindNo: 'No hace falta: no tiene documentos atrasados.', remindExpired: 'Contrato vencido: primero se renueva o se cierra.', remindWait: 'Ya se envió uno hace {n} días; el siguiente, en {m} días.',
+      remindNo: 'No hace falta: no tiene documentos atrasados.', remindExpired: 'Contrato vencido: primero se renueva o se cierra.', remindWait: 'Ya se envió uno hace {n} {n:día|días}; el siguiente, en {m} {m:día|días}.',
       logSub: 'Cada decisión, automática o de una persona, queda con fecha, hora y quién la tomó.',
       colWhen: 'Fecha y hora', colMail: 'Correo', colDecision: 'Decisión', colWho: 'Quién', colDetail: 'Detalle',
       kind: { confirmed: 'Confirmado', review: 'Enviado a revisión', unmatched: 'Ignorado', assigned: 'Asignado', discarded: 'Descartado', fraud: 'Marcado como fraude', reminder: 'Recordatorio enviado' },
@@ -61,8 +61,9 @@
       evRead: 'Leídos del contenido y vigentes: {list}', docsNotCounted: 'No cuentan: {list}',
       notCounted: { 'too-old': 'vencido', expired: 'vencida', 'no-date': 'sin fecha', nit: 'NIT de otra empresa', low: 'dudoso', 'file-name': 'no se pudo leer' },
       nitMismatch: 'El NIT del documento no es el de {name}: no se registra solo.',
-      docValid: 'Vigente', docTooOld: 'Vencido',
-      docValidMeta: 'expedido el {date} · hace {n} días (máximo {max})', docTooOldMeta: 'expedido el {date}: {n} días (máximo {max}). Pedir uno nuevo',
+      docValid: 'Válido', docTooOld: 'Vencido',
+      docValidMeta: 'expedido el {date} · {age} (máximo {max})', docTooOldMeta: 'expedido el {date} · {age} (máximo {max}). Pedir uno nuevo',
+      docAge: { received: 'tenía {n} {n:día|días} al llegar', requested: 'tenía {n} {n:día|días} al pedirlo', today: 'tiene {n} {n:día|días}' },
       readBtn: 'Leer un documento', close: 'Cerrar',
       rdTitle: 'Leer un documento', rdSub: 'Sube una foto, un escaneo o un PDF y te digo qué documento es, de cuándo es y si sigue vigente. Se lee aquí mismo, en tu navegador: el archivo no se envía a ningún lado.',
       rdFile: 'Foto, escaneo o PDF', rdOr: 'O prueba con un ejemplo ficticio:', rdSupplier: 'Comparar el NIT con', rdNone: 'Ningún proveedor',
@@ -95,7 +96,7 @@
       evBank: 'Asks to pay into another account', evDocs: 'Recognised attachments: {list}', evNoDocs: 'No attachment looks like a requested document',
       question: 'Which supplier sent this email?', optDiscard: 'None: discard', optDiscardSub: 'It stays in the log, unassigned.',
       optFraud: 'Fraud: do not accept', optFraudSub: 'Logged as fraud. Warn the supplier on its registered number.',
-      optSupplierSub: '{contract} · registered: {email}', optMissing: '{n} documents missing', optComplete: 'documents up to date',
+      optSupplierSub: '{contract} · registered: {email}', optMissing: '{n} {n:document|documents} missing', optComplete: 'documents up to date',
       callCheck: 'I called the number on the supplier record and they confirmed this email is theirs.',
       apply: 'Apply decision', needChoice: 'Pick an option.', needCall: 'Confirm by phone first.',
       fSupplier: 'Supplier', fConfidence: 'Confidence', fWhy: 'Why', fDocs: 'Documents', fWho: 'Decided by', fCall: 'Verified by phone',
@@ -107,10 +108,10 @@
       flagNoSignal: 'No supplier signal', flagAutoReply: 'Automatic reply', flagDiscarded: 'Discarded by you', flagFraud: 'Marked as fraud',
       supSub: 'Status is computed from contract and document dates, not from what the sheet says.',
       simDate: 'Simulated date:', filterStatus: 'Filter by status',
-      chipAll: 'All', st: { expired: 'Contract ended', 'at-risk': 'Documents overdue', expiring: 'Ends soon', active: 'Up to date' },
+      chipAll: 'All', st: { expired: 'Contract ended', 'at-risk': 'Documents overdue', expiring: 'Ends soon', pending: 'Waiting for documents', active: 'Up to date' },
       colSupplier: 'Supplier', colStatus: 'Status', colEnds: 'Ends in', colDocs: 'Documents', colActivity: 'Last activity',
-      endsIn: '{n} days', endedAgo: 'ended {n} days ago', noEnd: 'no date',
-      actRequested: 'Requested {n} days ago', actReminded: 'reminder on {date}', actReceived: 'Received on {date}', actNever: 'Not requested',
+      endsIn: '{n} {n:day|days}', endedAgo: 'ended {n} {n:day|days} ago', noEnd: 'no date',
+      actRequested: 'Requested {n} {n:day|days} ago', actReminded: 'reminder on {date}', actReceived: 'Received on {date}', actNever: 'Not requested',
       docShort: { rut: 'T', chamber: 'C', 'bank-letter': 'B', policy: 'P' },
       legend: 'T: tax ID (RUT) · C: chamber of commerce · B: bank letter. Green: valid · red: missing or too old · grey: not requested.',
       docsOf: '{ok} of {total} documents',
@@ -122,7 +123,7 @@
       docOkMeta: 'on {date}', docOldMeta: 'received {date}, before the request of {req}', docMissingMeta: 'requested {req}',
       noMails: 'No emails assigned.', remindedOn: 'Last: {date}', noReminder: 'None sent.',
       remind: 'Send reminder', remindSent: 'Reminder sent (simulated).',
-      remindNo: 'Not needed: no overdue documents.', remindExpired: 'Contract ended: renew or close it first.', remindWait: 'One was sent {n} days ago; next one in {m} days.',
+      remindNo: 'Not needed: no overdue documents.', remindExpired: 'Contract ended: renew or close it first.', remindWait: 'One was sent {n} {n:day|days} ago; next one in {m} {m:day|days}.',
       logSub: 'Every decision, automatic or by a person, is kept with date, time and who made it.',
       colWhen: 'Date and time', colMail: 'Email', colDecision: 'Decision', colWho: 'Who', colDetail: 'Detail',
       kind: { confirmed: 'Confirmed', review: 'Sent to review', unmatched: 'Ignored', assigned: 'Assigned', discarded: 'Discarded', fraud: 'Marked as fraud', reminder: 'Reminder sent' },
@@ -134,7 +135,8 @@
       notCounted: { 'too-old': 'too old', expired: 'expired', 'no-date': 'no date', nit: 'another company\'s tax ID', low: 'unclear', 'file-name': 'could not be read' },
       nitMismatch: 'The tax ID in the document is not {name}\'s: it is not recorded on its own.',
       docValid: 'Valid', docTooOld: 'Too old',
-      docValidMeta: 'issued {date} · {n} days ago (maximum {max})', docTooOldMeta: 'issued {date}: {n} days (maximum {max}). Ask for a new one',
+      docValidMeta: 'issued {date} · {age} (maximum {max})', docTooOldMeta: 'issued {date} · {age} (maximum {max}). Ask for a new one',
+      docAge: { received: '{n} {n:day|days} old on arrival', requested: '{n} {n:day|days} old when requested', today: '{n} {n:day|days} old' },
       readBtn: 'Read a document', close: 'Close',
       rdTitle: 'Read a document', rdSub: 'Upload a photo, a scan or a PDF and I will tell you which document it is, when it was issued and whether it is still valid. It is read right here, in your browser: the file is not sent anywhere.',
       rdFile: 'Photo, scan or PDF', rdOr: 'Or try a fictional example:', rdSupplier: 'Compare the tax ID with', rdNone: 'No supplier',
@@ -154,7 +156,7 @@
   };
   var VIEWS = { bandeja: 'inbox', inbox: 'inbox', proveedores: 'suppliers', suppliers: 'suppliers', registro: 'log', log: 'log' };
   var ALERT_CODES = ['unverified-sender', 'bank-change', 'lookalike-domain'];
-  var STATUS_CLASS = { expired: 'bad', 'at-risk': 'bad', expiring: 'warn', active: 'ok' };
+  var STATUS_CLASS = { expired: 'bad', 'at-risk': 'bad', expiring: 'warn', pending: 'info', active: 'ok' };
   var ME = 'compras@miempresa.example';
   var DAY_MS = 86400000;
 
@@ -164,8 +166,11 @@
   // ---------- helpers ----------
 
   function t(key) { return I18N[lang][key]; }
+  /** {n} is the value; {n:día|días} is the word that goes with it (one | any other number). */
   function fill(template, values) {
-    return String(template).replace(/\{(\w+)\}/g, function (_, k) { return values[k] === undefined ? '' : values[k]; });
+    return String(template).replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, function (_, k, one, many) {
+      return Number(values[k]) === 1 ? one : many;
+    }).replace(/\{(\w+)\}/g, function (_, k) { return values[k] === undefined ? '' : values[k]; });
   }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -265,17 +270,13 @@
     return out;
   }
 
-  /** Each document's date is its issue date (read from it); docsReceivedAt is when the email came. */
+  /** Each document's date is its issue date (read from it), kept with the day the email came. */
   function applyDocuments(supplierId, docs, arrived) {
     var s = supplierById(supplierId);
     if (!s || !docs.length) return;
     docs.forEach(function (d) {
-      var updates = Compliance.documentUpdates(s, [d.type], d.issuedAt || arrived);
-      delete updates.docsReceivedAt;
-      Object.assign(s, updates);
+      Object.assign(s, Compliance.documentUpdates(s, [d.type], d.issuedAt || arrived, arrived));
     });
-    var last = Compliance.toDay(s.docsReceivedAt);
-    if (last === null || last < Compliance.toDay(arrived)) s.docsReceivedAt = arrived;
   }
 
   /** Received in the morning of the sample day, one after another. */
@@ -645,7 +646,7 @@
     state.resolutions[mail.id] = { kind: kind, supplierId: supplierId, called: called, stamp: stamp };
     if (supplierId) {
       state.reads[mail.id] = readMail(mail, supplierId);
-      applyDocuments(supplierId, clearOf(state.reads[mail.id]), today());
+      applyDocuments(supplierId, clearOf(state.reads[mail.id]), state.stamps[mail.id].day);
     }
     state.log.push({ stamp: stamp, kind: kind, mailId: mail.id, supplierId: supplierId, who: 'person', called: called });
     var next = listFor('review')[0];
@@ -771,8 +772,9 @@
     var docs = add(el('section', 'dp-section'), el('h3', '', t('secDocs')));
     Compliance.documentChecklist(s, compOpts()).forEach(function (d) {
       var label, cls, meta;
-      if (d.tooOld) { label = t('docTooOld'); cls = 'bad'; meta = fill(t('docTooOldMeta'), { date: fmtDate(d.receivedAt), n: d.ageDays, max: MAX_AGE[d.type] }); }
-      else if (d.ok && d.ageDays !== null) { label = t('docValid'); cls = 'ok'; meta = fill(t('docValidMeta'), { date: fmtDate(d.receivedAt), n: d.ageDays, max: MAX_AGE[d.type] }); }
+      var age = d.ageFrom ? fill(t('docAge')[d.ageFrom], { n: d.ageDays }) : '';
+      if (d.tooOld) { label = t('docTooOld'); cls = 'bad'; meta = fill(t('docTooOldMeta'), { date: fmtDate(d.receivedAt), age: age, max: MAX_AGE[d.type] }); }
+      else if (d.ok && d.ageDays !== null) { label = t('docValid'); cls = 'ok'; meta = fill(t('docValidMeta'), { date: fmtDate(d.receivedAt), age: age, max: MAX_AGE[d.type] }); }
       else if (d.ok) { label = t('docOk'); cls = 'ok'; meta = fill(t('docOkMeta'), { date: fmtDate(d.receivedAt) }); }
       else if (!d.required) { label = t('docOptional'); cls = 'none'; meta = fill(t('docOkMeta'), { date: fmtDate(d.receivedAt) }); }
       else if (d.receivedAt) { label = t('docOld'); cls = 'warn'; meta = fill(t('docOldMeta'), { date: fmtDate(d.receivedAt), req: fmtDate(s.docsRequestedAt) }); }

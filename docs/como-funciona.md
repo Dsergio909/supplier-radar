@@ -11,8 +11,8 @@ Pedirle documentos a cada proveedor, buscar sus respuestas en Gmail y anotar en 
 ## Qué hace, en tres pasos
 
 1. **Pide los documentos.** Escribe a cada proveedor al que todavía no se le han solicitado (RUT, cámara de comercio y certificado bancario) y anota la fecha.
-2. **Lee las respuestas y los documentos.** Revisa la bandeja de entrada, decide qué proveedor envió cada correo y con qué seguridad y guarda los adjuntos en Drive. Después **lee cada documento por dentro**, aunque sea una foto o un escaneo: qué es (RUT, cámara de comercio, certificación bancaria, póliza…), cuándo se expidió y si sigue vigente según tus reglas (por ejemplo, cámara de comercio no mayor a 30 días). Una lista de precios se guarda, pero no cuenta como documento.
-3. **Calcula el estado y persigue lo que falta.** Con las fechas del contrato y de los documentos clasifica a cada proveedor como *vencido*, *documentos atrasados*, *por vencer* o *al día*, arma un tablero con lo que le falta a cada uno y envía un recordatorio a quien lleva más de una semana sin mandar sus documentos (máximo uno por semana).
+2. **Lee las respuestas y los documentos.** Revisa la bandeja de entrada, decide qué proveedor envió cada correo y con qué seguridad y guarda los adjuntos en Drive. Después **lee cada documento por dentro**, aunque sea una foto o un escaneo: qué es (RUT, cámara de comercio, certificación bancaria, póliza…), cuándo se expidió y si sigue vigente según tus reglas (por ejemplo, cámara de comercio no mayor a 30 días cuando llega). Una lista de precios se guarda, pero no cuenta como documento.
+3. **Calcula el estado y persigue lo que falta.** Con las fechas del contrato y de los documentos clasifica a cada proveedor como *vencido*, *documentos atrasados*, *por vencer*, *esperando documentos* o *al día*, arma un tablero con lo que le falta a cada uno y envía un recordatorio a quien lleva más de una semana sin mandar sus documentos (máximo uno por semana).
 
 Lo que el sistema no puede decidir con seguridad no lo adivina: lo deja en una hoja de **revisión humana** para que una persona lo asigne o lo descarte.
 
@@ -51,7 +51,8 @@ El estado sale solo de fechas. Se revisa en este orden, del más urgente al meno
 | **Vencido** | La fecha de fin del contrato ya pasó |
 | **Documentos atrasados** | Se pidieron documentos y pasaron más de 7 días sin que lleguen todos (si llegaron algunos, dice cuántos faltan) |
 | **Por vencer** | Al contrato le quedan 30 días o menos |
-| **Al día** | Ninguna de las anteriores |
+| **Esperando documentos** | Falta algún documento, pero todavía no pasan los 7 días (o no se han pedido) |
+| **Al día** | Ninguna de las anteriores: están todos los documentos |
 
 Si el estado que alguien escribió a mano en la hoja no coincide con el calculado, la ficha del proveedor lo avisa: así se ve de inmediato qué información de la hoja ya no es cierta.
 
@@ -62,11 +63,11 @@ Los proveedores mandan escaneos y fotos del celular con nombres como `IMG_202609
 1. **Saca el texto.** En la versión real, Google Drive lee la foto, el escaneo o el PDF con reconocimiento de texto (OCR), dentro de tu propia cuenta de Google: el archivo se convierte en un documento temporal, se toma el texto y el temporal se borra enseguida. En la demo, lo hace tu navegador (Tesseract.js y PDF.js) y el archivo no sale de tu computador. Antes de leer una foto, la prepara como una app de escáner: encuentra la hoja sobre la mesa y la endereza, empareja la luz (sombras, poca luz, fondos de seguridad de los bancos), quita las líneas de formularios y tablas (las casillas del RUT), corrige la inclinación y lleva la letra al tamaño en que mejor se lee. Después la lee de tres formas y junta lo que encuentra: si las lecturas no coinciden en la fecha, gana la que más se repite y, si hay empate, una persona la confirma.
 2. **Reconoce el documento por lo que dice**, con frases propias de cada uno: *Formulario del Registro Único Tributario*, *Certificado de existencia y representación legal*, *cuenta de ahorros*, *Planilla integrada de liquidación de aportes*… Tolera los errores típicos del OCR («C4MARA DE COMERC1O», «se-expide», «Fechadepago») y fotos de lado o al revés. Una carta que solo menciona los documentos («adjuntamos el RUT…») no se confunde con ellos aunque el OCR la lea mal.
 3. **Encuentra la fecha que cuenta**: la de expedición o generación (no la de matrícula, renovación o apertura de la cuenta), escrita de cualquier forma: `25/09/2026`, `25 de septiembre de 2026`, `septiembre 25 de 2026` o «a los veinticinco (25) días del mes de septiembre de 2026». Si no está rotulada, toma la más reciente y lo dice. En una póliza mira hasta cuándo es válida; en los estados financieros, la fecha de corte.
-4. **Revisa la vigencia** con las reglas de tu empresa (se cambian en `CONFIG.MAX_AGE_DAYS`):
+4. **Revisa la vigencia** con las reglas de tu empresa (se cambian en `CONFIG.MAX_AGE_DAYS`). La edad se mide el día en que llegó el documento, no hoy: un proveedor que mandó un certificado reciente no queda atrasado un mes después. Si le vuelves a pedir los documentos (borra su `docsRequestedAt` y el sistema los pide de nuevo), lo que ya estaba guardado se mide el día de ese nuevo pedido:
 
    | Documento | Máximo por defecto |
    |---|---|
-   | RUT, cámara de comercio, certificación bancaria | 30 días desde que se expidió |
+   | RUT, cámara de comercio, certificación bancaria | 30 días de expedido cuando llega |
    | Seguridad social (PILA) | 45 días |
    | Estados financieros | 485 días desde el corte (los del año anterior sirven hasta que salen los siguientes) |
    | Póliza | Hasta su fecha de vencimiento |
@@ -94,7 +95,7 @@ La [demo](https://dsergio909.github.io/supplier-radar/) usa la misma lógica que
 
 1. **Bandeja:** en *Por revisar* están los correos dudosos. Abre uno, lee el correo completo y la evidencia, y elige de qué proveedor es (o descártalo, o márcalo como fraude). Prueba el de *cambio de cuenta bancaria*: no deja aplicarlo sin confirmar por teléfono.
    Debajo de cada correo verás qué se leyó en cada adjunto: por ejemplo, la cámara de comercio de *Café Origen* se llama «sep2026» pero se expidió en julio, así que **no cuenta**; la foto `IMG_….jpg` de *Impresiones Ruiz* es un RUT.
-2. **Proveedores:** la tabla muestra qué documentos tiene vigentes cada uno (R, C y B: RUT, cámara y certificación bancaria). Al hacer clic se abre su ficha con la fecha de expedición de cada documento y cuántos días le quedan, sus correos y el botón de recordatorio. Mueve la barra de **Fecha simulada** para adelantar el tiempo y ver cómo los documentos se vencen.
+2. **Proveedores:** la tabla muestra qué documentos tiene vigentes cada uno (R, C y B: RUT, cámara y certificación bancaria). Al hacer clic se abre su ficha con la fecha de expedición de cada documento y cuántos días tenía al llegar, sus correos y el botón de recordatorio. Mueve la barra de **Fecha simulada** para adelantar el tiempo y ver cómo se atrasan los que no han respondido y se vencen los contratos.
 3. **Leer un documento:** el botón de la barra superior abre un lector. Sube una foto, un escaneo o un PDF (o usa uno de los tres ejemplos ficticios) y te dice qué documento es, de cuándo es y si está vigente. Se lee en tu navegador: el archivo no se envía a ningún lado. La primera vez descarga el lector (unos 9 MB).
 4. **Registro de decisiones:** cada decisión, del sistema o tuya, con fecha, hora y quién la tomó.
 
@@ -115,9 +116,10 @@ No necesitas instalar nada en tu computador.
    | `contractId` | Número de contrato, por ejemplo `CT-2026-014` |
    | `contractEnd` | Fecha de fin del contrato |
    | `docsRequestedAt` / `docsReceivedAt` | Vacías: el sistema las llena |
-   | `manualStatus` | Opcional: `expired`, `at-risk`, `expiring` o `active` |
+   | `manualStatus` | Opcional: `expired`, `at-risk`, `expiring`, `pending` o `active` |
    | `taxId` | Recomendada: el NIT del proveedor, para comprobar que los documentos son suyos |
    | `rutAt`, `chamberAt`, `bankLetterAt`, `policyAt` | Recomendadas: la fecha de expedición de cada documento. El sistema la lee del documento y la llena |
+   | `rutReceivedAt`, `chamberReceivedAt`, `bankLetterReceivedAt` | Recomendadas: el día en que llegó cada documento. El sistema las llena. Sin ellas, la edad se mide el día de la última entrega (`docsReceivedAt`) |
    | `policyUntil` | Opcional: hasta cuándo es válida la póliza (el sistema la lee) |
    | `remindedAt` | Recomendada: fecha del último recordatorio. Sin esta columna no se envían recordatorios |
 

@@ -18,13 +18,20 @@
     // What the request email asks for. Others (policy, ID card...) are kept when they arrive.
     requiredDocuments: ['rut', 'chamber', 'bank-letter']
   };
-  var STATUSES = ['expired', 'at-risk', 'expiring', 'active'];
-  // Document type (see Classifier.documentTypes) -> optional supplier column with the date it arrived.
+  // 'pending': documents still missing, but not late (inside the grace period, or never requested).
+  var STATUSES = ['expired', 'at-risk', 'expiring', 'pending', 'active'];
+  // Document type (see Classifier.documentTypes) -> optional supplier column with its date: the issue
+  // date when documents are read, the day it arrived when they are not.
   var DOC_FIELDS = {
     rut: 'rutAt', chamber: 'chamberAt', 'bank-letter': 'bankLetterAt', policy: 'policyAt',
     'id-card': 'idCardAt', 'social-security': 'socialSecurityAt', financials: 'financialsAt'
   };
   var DOC_TYPES = Object.keys(DOC_FIELDS);
+
+  /** Optional column with the day each document arrived: rutAt -> rutReceivedAt. */
+  function receivedField(type) {
+    return DOC_FIELDS[type].replace(/At$/, 'ReceivedAt');
+  }
 
   /** Parse 'YYYY-MM-DD' or a Date into a UTC-midnight timestamp (or null). */
   function toDay(value) {
@@ -50,11 +57,24 @@
   }
 
   /**
+   * The day a document's age is measured: when it arrived or, if it was already on file, when
+   * documents were last requested. Not today: a supplier that sent a recent certificate does
+   * not fall behind because time goes by. Without an arrival date, today is all there is.
+   */
+  function ageReference(supplier, type, issued, requested, now) {
+    var arrived = toDay(supplier[receivedField(type)]);
+    if (arrived === null) arrived = toDay(supplier.docsReceivedAt);
+    if (arrived === null || arrived < issued) return { day: now, from: 'today' };
+    return requested !== null && requested > arrived ? { day: requested, from: 'requested' } : { day: arrived, from: 'received' };
+  }
+
+  /**
    * Required documents plus any other one on file, each with its date and whether it is good.
    *
    * With options.today and options.maxAgeDays ({ chamber: 30, ... }) the date is the document's
-   * issue date (read from the document itself) and it is good while it is recent enough:
-   * a Chamber certificate issued 20 days ago is fine even if it came before the request.
+   * issue date (read from the document itself) and it is good if it was recent enough when it
+   * arrived (see ageReference): a Chamber certificate already on file is fine if it was
+   * 20 days old when documents were requested, and last year's is not.
    * Without them, the date is when it arrived and it must answer the latest request.
    * A policy is good until its policyUntil date, when that column exists.
    */
@@ -74,10 +94,13 @@
         receivedAt: received === null ? null : new Date(received).toISOString().slice(0, 10),
         ok: received !== null && (requested === null || received >= requested),
         ageDays: null,
+        ageFrom: null,
         tooOld: false
       };
       if (received !== null && now !== null && maxAge) {
-        item.ageDays = daysBetween(received, now);
+        var reference = ageReference(supplier, t, received, requested, now);
+        item.ageDays = daysBetween(received, reference.day);
+        item.ageFrom = reference.from;
         item.tooOld = item.ageDays > maxAge;
         item.ok = !item.tooOld;
       }
@@ -99,25 +122,31 @@
 
   /**
    * Fields to write when documents of `types` arrive on `day`: each type's date,
-   * moved forward only (never back), plus docsReceivedAt.
+   * moved forward only (never back), plus docsReceivedAt. When `day` is the issue date,
+   * `arrived` says when they came, and each document keeps that day too.
    */
-  function documentUpdates(supplier, types, day) {
+  function documentUpdates(supplier, types, day, arrived) {
     var updates = {};
     var when = toDay(day);
+    var came = arrived || day;
     (types || []).forEach(function (t) {
       var field = DOC_FIELDS[t];
       if (!field) return;
       var current = toDay(supplier[field]);
-      if (current === null || current < when) updates[field] = day;
+      if (current === null || current < when) {
+        updates[field] = day;
+        if (arrived) updates[receivedField(t)] = arrived;
+      }
     });
     var last = toDay(supplier.docsReceivedAt);
-    if ((types || []).length && (last === null || last < when)) updates.docsReceivedAt = day;
+    if ((types || []).length && (last === null || last < toDay(came))) updates.docsReceivedAt = came;
     return updates;
   }
 
   /**
    * Status for one supplier on `today`, most urgent first:
-   * expired > at-risk (documents requested, no reply) > expiring > active.
+   * expired > at-risk (documents requested, no reply) > expiring > pending (documents
+   * missing, not late yet) > active.
    */
   function supplierStatus(supplier, today, options) {
     var opts = optionsWith(options);
@@ -128,14 +157,13 @@
     var daysLeft = end === null ? null : daysBetween(now, end);
     var tracked = tracksDocuments(supplier);
     var missing = missingDocuments(supplier, opts);
-    var pendingReply = requested !== null &&
-      (tracked ? missing.length > 0 : (received === null || received < requested));
-    var waitingDays = pendingReply ? daysBetween(requested, now) : 0;
+    var incomplete = tracked ? missing.length > 0 : (requested !== null && (received === null || received < requested));
+    var waitingDays = incomplete && requested !== null ? daysBetween(requested, now) : 0;
 
     if (daysLeft !== null && daysLeft < 0) {
       return { status: 'expired', daysLeft: daysLeft, reason: { code: 'contract-ended', days: -daysLeft } };
     }
-    if (pendingReply && waitingDays > opts.replyGraceDays) {
+    if (waitingDays > opts.replyGraceDays) {
       var partial = tracked && missing.length < opts.requiredDocuments.length;
       return {
         status: 'at-risk', daysLeft: daysLeft,
@@ -144,6 +172,13 @@
     }
     if (daysLeft !== null && daysLeft <= opts.expiringWithinDays) {
       return { status: 'expiring', daysLeft: daysLeft, reason: { code: 'days-left', days: daysLeft } };
+    }
+    if (incomplete) {
+      return {
+        status: 'pending', daysLeft: daysLeft,
+        reason: requested === null ? { code: 'not-requested' }
+          : { code: 'waiting-docs', count: tracked ? missing.length : opts.requiredDocuments.length, days: waitingDays, max: opts.replyGraceDays }
+      };
     }
     return { status: 'active', daysLeft: daysLeft, reason: { code: 'up-to-date' } };
   }
@@ -162,7 +197,7 @@
 
   /** KPIs plus per-supplier rows, sorted most urgent first. */
   function summarize(suppliers, today, options) {
-    var counts = { expired: 0, 'at-risk': 0, expiring: 0, active: 0 };
+    var counts = { expired: 0, 'at-risk': 0, expiring: 0, pending: 0, active: 0 };
     var rows = (suppliers || []).map(function (s) {
       var result = supplierStatus(s, today, options);
       counts[result.status]++;
