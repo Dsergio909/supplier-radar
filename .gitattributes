@@ -1,0 +1,5 @@
+# Mismos saltos de línea en Windows, Mac y Linux: las pruebas leen los textos tal como salen del OCR.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gz binary
