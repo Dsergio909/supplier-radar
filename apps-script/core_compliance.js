@@ -157,7 +157,7 @@
     var daysLeft = end === null ? null : daysBetween(now, end);
     var tracked = tracksDocuments(supplier);
     var missing = missingDocuments(supplier, opts);
-    var incomplete = tracked ? missing.length > 0 : (requested !== null && (received === null || received < requested));
+    var incomplete = tracked ? missing.length > 0 : (received === null || (requested !== null && received < requested));
     var waitingDays = incomplete && requested !== null ? daysBetween(requested, now) : 0;
 
     if (daysLeft !== null && daysLeft < 0) {

@@ -31,7 +31,7 @@ test('documents received before the latest request do not count', () => {
 });
 
 test('expiring window is inclusive and configurable', () => {
-  const s = { ...base, contractEnd: '2026-10-29' };
+  const s = { ...base, docsReceivedAt: '2026-09-01', contractEnd: '2026-10-29' };
   assert.equal(supplierStatus(s, '2026-09-29').status, 'expiring');
   assert.equal(supplierStatus(s, '2026-09-29', { expiringWithinDays: 15 }).status, 'active');
 });
@@ -68,6 +68,7 @@ test('partial documents keep the supplier at risk, with how many are missing', (
 
 test('without per-document columns the old docsReceivedAt rule still applies', () => {
   assert.equal(supplierStatus({ ...base, docsRequestedAt: '2026-09-10', docsReceivedAt: '2026-09-12' }, '2026-09-29').status, 'active');
+  assert.deepEqual(supplierStatus(base, '2026-09-29'), { status: 'pending', daysLeft: 458, reason: { code: 'not-requested' } });
 });
 
 test('document updates only move dates forward', () => {
