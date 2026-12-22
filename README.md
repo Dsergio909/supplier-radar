@@ -29,11 +29,11 @@ The full walkthrough, from the matching rules to installing it in a Google Sheet
 
 1. **Requests documents.** Emails every supplier that has not been asked yet, from a template.
 2. **Reads the replies.** Classifies each new inbox message with confidence tiers (below) and logs every decision with its evidence.
-3. **Reads each document, not its file name.** Attachments from confirmed replies are saved to a Drive folder per supplier and read with Google Drive's OCR, so scans and phone photos named `IMG_2026….jpg` work too. It recognises the document by what it says (tax ID, chamber of commerce certificate, bank letter, insurance policy, social security, financial statements), finds its issue date and checks it against your rules (a chamber of commerce certificate no older than 30 days, for example). Only a clear, current document of that supplier counts on its own; anything else goes to a person. A price list is filed but does not count.
+3. **Reads each document, not its file name.** Attachments from confirmed replies are saved to a Drive folder per supplier and read with Google Drive's OCR, so scans and phone photos named `IMG_2026….jpg` work too. It recognises the document by what it says (tax ID, chamber of commerce certificate, bank letter, insurance policy, social security, financial statements), finds its issue date and checks it against your rules (a chamber of commerce certificate no older than 30 days when it arrives, for example). Only a clear, current document of that supplier counts on its own; anything else goes to a person. A price list is filed but does not count.
 4. **Asks a human about the rest.** Ambiguous emails land in a review sheet with the evidence and candidate suppliers. A person types the right supplier id and the script applies it, logging who decided.
 5. **Blocks payment fraud.** A request to change bank details, an unverified sender or a domain that imitates a supplier's cannot be applied until someone confirms it by phone, on the number already on file.
 6. **Chases what is missing.** Suppliers still missing documents after a week get a reminder, at most once a week.
-7. **Shows the real picture.** A dashboard of suppliers with an ended contract, overdue documents, a contract ending soon or everything up to date, with the missing documents, computed from dates only.
+7. **Shows the real picture.** A dashboard of suppliers with an ended contract, overdue documents, a contract ending soon, documents still on their way or everything up to date, with the missing documents, computed from dates only.
 
 ## How the matching works
 
@@ -61,7 +61,7 @@ Suppliers send scans and phone photos, and file names say little (`IMG_20260928_
 1. **Text:** in Apps Script, Google Drive's OCR converts the file into a temporary Google Doc, its text is exported and the temporary file deleted at once, inside your own account. In the demo, Tesseract.js and PDF.js do it in the browser, after preparing a photo as a scanner app would (sheet found and flattened, lighting evened out, form lines removed, straightened, print scaled to the size OCR reads best) and reading it three ways; `Documents.readAll` merges the readings and sends a date they disagree on to a person.
 2. **Type:** weighted phrases specific to each document (*Formulario del Registro Único Tributario*, *Certificado de existencia y representación legal*…), tolerant to OCR mistakes (`C4MARA DE COMERC1O`). Invoices, quotes and cover notes ("attached are the RUT and…") are told apart.
 3. **Date:** the issue date, not the registration, renewal or account-opening date, in any Colombian format (`25/09/2026`, `septiembre 25 de 2026`, "a los veinticinco (25) días del mes de…"). Policies are checked by their end date, financial statements by their cut-off.
-4. **Age:** against `CONFIG.MAX_AGE_DAYS` (30 days for tax ID, chamber and bank letter by default; 45 for social security; 485 for financial statements).
+4. **Age:** on the day it arrived, against `CONFIG.MAX_AGE_DAYS` (30 days for tax ID, chamber and bank letter by default; 45 for social security; 485 for financial statements). A supplier that sent a recent certificate does not fall behind a month later; if you ask again, what is already on file is measured on the day of the new request.
 5. **Tax ID:** a document carrying another company's NIT (a parent company's certificate) is never applied on its own.
 6. **Decision:** only a document recognised by content, with high or medium confidence, current and with no foreign NIT is applied automatically, writing its issue date. Everything else goes to the `Documentos` tab, where a person types the type or `no`.
 
@@ -153,12 +153,12 @@ To try the demo locally, serve the repository root (for example `npx http-server
 
 No Node needed: the `apps-script/` folder is ready to paste.
 
-1. Create a Google Sheet with a tab named `Proveedores`. Import [`apps-script/Proveedores-plantilla.csv`](apps-script/Proveedores-plantilla.csv) to get the headers, then replace the example rows with your suppliers. Use the status codes `expired`, `at-risk`, `expiring` or `active` in `manualStatus`, or leave it empty. The columns `taxId` (to check documents belong to the supplier), `rutAt`, `chamberAt`, `bankLetterAt`, `policyAt` (each document's issue date, filled in by the script), `policyUntil` and `remindedAt` are optional but recommended: without them documents are tracked as a whole and no reminders are sent.
+1. Create a Google Sheet with a tab named `Proveedores`. Import [`apps-script/Proveedores-plantilla.csv`](apps-script/Proveedores-plantilla.csv) to get the headers, then replace the example rows with your suppliers. Use the status codes `expired`, `at-risk`, `expiring`, `pending` or `active` in `manualStatus`, or leave it empty. The columns `taxId` (to check documents belong to the supplier), `rutAt`, `chamberAt`, `bankLetterAt`, `policyAt` (each document's issue date, filled in by the script), `rutReceivedAt`, `chamberReceivedAt`, `bankLetterReceivedAt` (the day each one arrived, also filled in), `policyUntil` and `remindedAt` are optional but recommended: without them documents are tracked as a whole and no reminders are sent.
 2. In the sheet, open **Extensions → Apps Script** and create one script file per `.js` file in `apps-script/` (`Code.js` and the four `core_*.js`), pasting its contents. If you use [clasp](https://github.com/google/clasp), push that folder instead.
 3. Optional: add a script property `DRIVE_FOLDER_ID` with the id of the Drive folder where documents should be filed.
 4. Reload the sheet and use the new **Supplier Radar** menu. **Instalar ejecución automática** scans the inbox every hour, sends requests every day and reminders every morning.
 
-Upgrading from an earlier version: the `Revisión` tab gained two columns (`Requiere llamada` and `Verificado por llamada`). Rename the old tab before the next run so the script creates the new one. Since documents are read by content, the script also creates a `Documentos` tab and a menu item **6. Aplicar documentos revisados**; add `taxId` and `policyUntil` to `Proveedores`, and adjust `MAX_AGE_DAYS` in `CONFIG` to your company's rules (`READ_DOCUMENTS: false` goes back to file names only). The first run asks for one more permission, to call Drive's OCR.
+Upgrading from an earlier version: the `Revisión` tab gained two columns (`Requiere llamada` and `Verificado por llamada`). Rename the old tab before the next run so the script creates the new one. Since documents are read by content, the script also creates a `Documentos` tab and a menu item **6. Aplicar documentos revisados**; add `taxId`, `policyUntil` and the three `…ReceivedAt` columns to `Proveedores` (without those three, the age is measured on the day of the last delivery, `docsReceivedAt`), and adjust `MAX_AGE_DAYS` in `CONFIG` to your company's rules (`READ_DOCUMENTS: false` goes back to file names only). The first run asks for one more permission, to call Drive's OCR.
 
 If you change `src/core`, run `npm run build:gas` to refresh the copies; the test suite fails until you do.
 
@@ -169,7 +169,7 @@ If you change `src/core`, run `npm run build:gas` to refresh the copies; the tes
 
 ## About
 
-Built by **Sergio García**, an International Business graduate (diploma pending) based in Bogotá who likes turning repetitive work into automated systems. I don't come from engineering: I learned to code by building, using generative AI as a pair programmer. Supplier Radar was built with Claude Code: I designed the rules and reviewed every decision.
+Built by **Sergio García**, an International Business graduate based in Bogotá who likes turning repetitive work into automated systems. I learned to code by building, using generative AI as a pair programmer. Supplier Radar was built with Claude Code: I designed the rules and reviewed every decision.
 
 [Portfolio](https://dsergio909.github.io/) · [LinkedIn](https://linkedin.com/in/sergio-david-garcia-celis-836b8a250) · [dsergio909@gmail.com](mailto:dsergio909@gmail.com)
 
@@ -183,10 +183,10 @@ Built by **Sergio García**, an International Business graduate (diploma pending
 - **Lee las respuestas** y decide qué proveedor escribió usando **niveles de confianza**: `exact`, `high`, `medium` y `low`.
 - **Frena el fraude de cambio de cuenta.** Un cambio de datos bancarios, un remitente que Gmail no pudo verificar o un dominio que imita al de un proveedor nunca se confirman solos: no se aplican hasta que alguien confirma por teléfono, al número que ya está registrado.
 - **Confirma solo lo seguro.** Los casos ambiguos, como un nombre parecido o dos proveedores con el mismo dominio, pasan a una **hoja de revisión humana** con la evidencia.
-- **Archiva los adjuntos** en Drive, en una carpeta por proveedor, y **lee cada documento por dentro**, aunque sea una foto del celular o un escaneo (OCR de Google Drive): qué es (RUT, cámara de comercio, certificación bancaria, póliza…), su fecha de expedición y si sigue vigente según tus reglas, por ejemplo cámara de comercio no mayor a 30 días. El nombre del archivo no se usa para decidir. Lo vencido, dudoso o con el NIT de otra empresa queda para que una persona lo confirme.
+- **Archiva los adjuntos** en Drive, en una carpeta por proveedor, y **lee cada documento por dentro**, aunque sea una foto del celular o un escaneo (OCR de Google Drive): qué es (RUT, cámara de comercio, certificación bancaria, póliza…), su fecha de expedición y si sigue vigente según tus reglas, por ejemplo cámara de comercio no mayor a 30 días el día en que llega. El nombre del archivo no se usa para decidir. Lo vencido, dudoso o con el NIT de otra empresa queda para que una persona lo confirme.
 - **Registra quién decidió** cada caso dudoso, con fecha, hora y la verificación por llamada.
 - **Envía recordatorios** a quien lleva más de una semana sin mandar los documentos, máximo uno por semana.
-- **El tablero se calcula solo con fechas**: vencidos, en riesgo, por vencer y al día. No depende de columnas de estado que nadie actualiza.
+- **El tablero se calcula solo con fechas**: vencidos, en riesgo, por vencer, esperando documentos y al día. No depende de columnas de estado que nadie actualiza.
 
 Todos los datos son ficticios (dominios `.example`). Es un proyecto independiente, con pruebas automáticas, que nace de un problema que vi trabajando en compras. [Ver la demo en vivo](https://dsergio909.github.io/supplier-radar/) · [Cómo funciona, paso a paso](docs/como-funciona.md).
 
