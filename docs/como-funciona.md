@@ -40,7 +40,7 @@ Tres casos **nunca** se confirman solos, por buena que sea la evidencia:
 
 En la hoja `Revisión` esas filas salen con **Requiere llamada: sí**, y el sistema no las aplica hasta que alguien escriba en *Verificado por llamada* quién llamó y cuándo. En la demo, el botón **Aplicar decisión** queda bloqueado hasta marcar la casilla de la llamada.
 
-Otros detalles que se probaron con casos reales: el número de contrato se reconoce con espacios o sin ceros (`CT 2026 014`, `CT-2026-14`) pero no se confunde con uno más largo (`CT-2026-0140`); los subdominios del proveedor cuentan como suyos; y las respuestas automáticas de "fuera de la oficina" se ignoran.
+Otros detalles que se probaron con casos difíciles: el número de contrato se reconoce con espacios o sin ceros (`CT 2026 014`, `CT-2026-14`) pero no se confunde con uno más largo (`CT-2026-0140`); los subdominios del proveedor cuentan como suyos; y las respuestas automáticas de "fuera de la oficina" se ignoran.
 
 ## Cómo calcula el estado de cada proveedor
 
@@ -159,5 +159,5 @@ En `Code.js`, el bloque `CONFIG` permite cambiar los nombres de las pestañas, l
 - Solo ve el buzón de la cuenta que lo ejecuta: si un proveedor responde a otra dirección, no se detecta.
 - La lectura funciona con documentos impresos y fotos legibles. Letra a mano, fotos muy oscuras o en muy baja calidad, o formatos de otros países pueden no reconocerse: en ese caso quedan en la pestaña `Documentos` para una persona, nunca se dan por buenos. En las pruebas, lo más difícil fue la poca luz (2 de cada 5 bien) y las fotos de WhatsApp en baja calidad. Un RUT cuyo NIT no se alcanza a leer tampoco se registra solo.
 - La demo lee con Tesseract.js en el navegador. La versión real usa el OCR de Google Drive, que suele leer mejor; las reglas que deciden son las mismas. Falta probarla en un Gmail real. Se leen archivos PDF, JPG, PNG, GIF, BMP, TIFF y WebP de hasta 10 MB.
-- La regla de vigencia es la misma para todos los proveedores; si tu empresa pide algo distinto para un proveedor en particular, confírmalo en la pestaña `Documentos`.
+- La regla de vigencia es la misma para todos los proveedores y se cambia en `MAX_AGE_DAYS`. Todavía no hay excepciones por proveedor: si confirmas a mano un documento viejo en la pestaña `Documentos`, queda registrado con su fecha, pero sigue contando como vencido.
 - Las búsquedas de Gmail traen hasta 100 hilos por ejecución.

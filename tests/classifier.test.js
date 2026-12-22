@@ -62,7 +62,7 @@ test('a forged sender never auto-confirms, even with exact evidence', () => {
   assert.deepEqual(result.reason, { code: 'unverified-sender' });
 });
 
-// ---------- Real-world cases found by testing (3-nov-2026) ----------
+// ---------- Difficult cases found by testing (3-nov-2026) ----------
 
 const mail = (from, subject, extra) => Object.assign({ from, subject, body: '', attachments: [] }, extra || {});
 

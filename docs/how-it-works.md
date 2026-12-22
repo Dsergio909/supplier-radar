@@ -40,7 +40,7 @@ Three cases **never** confirm on their own, however strong the evidence:
 
 In the `Revisión` sheet those rows show **Requiere llamada: sí**, and the system does not apply them until someone writes who called and when in *Verificado por llamada*. In the demo, **Apply decision** stays disabled until the phone-check box is ticked.
 
-Other details tested with real-world cases: contract numbers match with spaces or without leading zeros (`CT 2026 014`, `CT-2026-14`) but never a longer number (`CT-2026-0140`); supplier subdomains count as theirs; and "out of office" auto-replies are ignored.
+Other details tested with difficult cases: contract numbers match with spaces or without leading zeros (`CT 2026 014`, `CT-2026-14`) but never a longer number (`CT-2026-0140`); supplier subdomains count as theirs; and "out of office" auto-replies are ignored.
 
 ## How each supplier's status is computed
 
@@ -159,5 +159,5 @@ The `CONFIG` block in `Code.js` sets the tab names, the Gmail search (by default
 - It only sees the mailbox of the account running it: replies sent to another address aren't detected.
 - Reading works with printed documents and legible photos. Handwriting, very dark or very low-quality photos, or other countries' formats may not be recognised: those stay in the `Documentos` tab for a person and are never taken as valid. In testing, the hardest were dim light (2 in 5 right) and low-quality WhatsApp photos. A RUT whose NIT cannot be read is not recorded on its own either.
 - The demo reads with Tesseract.js in the browser. The real version uses Google Drive's OCR, which usually reads better; the rules that decide are the same. It still has to be tried on a real Gmail account. It reads PDF, JPG, PNG, GIF, BMP, TIFF and WebP files up to 10 MB.
-- The validity rule is the same for every supplier; if your company asks something different of a particular supplier, confirm it in the `Documentos` tab.
+- The validity rule is the same for every supplier and is changed in `MAX_AGE_DAYS`. There are no exceptions per supplier yet: if you confirm an old document by hand in the `Documentos` tab, it is recorded with its date but still counts as out of date.
 - Gmail searches fetch up to 100 threads per run.
